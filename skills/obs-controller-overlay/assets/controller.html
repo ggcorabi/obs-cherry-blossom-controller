@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sakura night Xbox controller</title>
+<!--
+  OBS setup: Sources > + > Browser > "Local file" > pick this file.
+  Width 985, Height 820 (any size with that shape works, it scales).
+  UNTICK "Shutdown source when not visible" and "Refresh browser when scene becomes active".
+  Add ?demo=1 to the end of the address to preview with fake input.
+-->
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #pad { transition: opacity .4s; }
+
+  .btn { fill: var(--button); stroke: var(--edge); stroke-width: 3; transition: fill .05s; }
+  .btn.on { fill: url(#pressGrad); stroke: var(--pressed-light); filter: url(#glow); }
+  .flat { fill: var(--panel); stroke: var(--edge); stroke-width: 2; }
+  .flat.on { fill: url(#pressGrad); stroke: var(--pressed-light); filter: url(#glow); }
+
+  .label { font: 900 56px Arial, "Segoe UI", sans-serif; text-anchor: middle; pointer-events: none; }
+  .label.on { fill: var(--label-on) !important; }
+  .icon { fill: none; stroke: var(--icon); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+  .well { fill: var(--well); stroke: var(--edge); stroke-width: 3; }
+  .well2 { fill: var(--well2); }
+  .metal { fill: var(--metal); }
+  .knurl { fill: none; stroke: var(--knurl); stroke-width: 7; stroke-dasharray: 1.5 1.9; }
+  .dish { fill: var(--dish); stroke: var(--edge); stroke-width: 3; }
+  .thumb.on .dish { fill: url(#pressGrad); }
+  .thumb.on { filter: url(#glow); }
+
+  .trig { fill: var(--trigger); }
+  .trigdark { fill: var(--trig-dark); }
+  .trigfill { fill: url(#pressGrad); }
+  .trigring { fill: none; stroke: var(--trig-ring); stroke-width: 2; }
+
+  .sq { fill: var(--sq); }
+  .sq.lit { fill: #fff; filter: drop-shadow(0 0 5px var(--rim)); }
+  .halo { fill: #fff; stroke: none; filter: drop-shadow(0 0 14px var(--rim)); transition: fill .05s; }
+  .halo.on { fill: var(--pressed); filter: drop-shadow(0 0 16px var(--glow)); }
+  #guideBloom { animation: pulse 3.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+  .branch { fill: none; stroke: var(--branch); stroke-linecap: round; }
+  .bl { fill: var(--blossom); stroke: var(--rim); stroke-opacity: .55; stroke-width: .8; }
+  .sway { transform-box: view-box; animation: sway 7s ease-in-out infinite alternate; }
+  .sway.b { animation-duration: 9.5s; animation-delay: -5s; }
+  .sway.r { animation-duration: 8.5s; animation-delay: -3s; }
+  @keyframes sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+  .twinkle { fill: var(--twinkle); animation: twinkle 3.5s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
+  .petal { fill: var(--petal); stroke: var(--rim); stroke-opacity: .5; stroke-width: .7; transform-box: fill-box; transform-origin: center; }
+  .bloom { fill: var(--petal); fill-opacity: .85; stroke: var(--glow); stroke-width: 1; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 985 820" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="pressGrad" cx=".4" cy=".3" r=".8">
+      <stop offset="0" style="stop-color:var(--pressed-light)"/><stop offset="1" style="stop-color:var(--pressed)"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/>
+      <feFlood style="flood-color:var(--glow)" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--body-top)"/><stop offset="1" style="stop-color:var(--body-bottom)"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx=".35" cy=".2" r=".7">
+      <stop offset="0" stop-color="#fff" style="stop-opacity:var(--sheen)"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--rim-light)"/>
+      <stop offset=".5" style="stop-color:var(--rim-light);stop-opacity:.3"/>
+      <stop offset="1" style="stop-color:var(--rim-light)"/>
+    </linearGradient>
+    <clipPath id="clipBody"><use href="#bodyShape"/></clipPath>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="30"/></filter>
+
+    <path id="bodyShape"
+      d="M125 262 C140 240 200 215 300 205 L345 238 L410 312 L575 312 L640 238 L685 205
+         C785 215 845 240 860 262 C905 330 965 520 980 640 C990 720 960 790 905 805
+         C860 815 840 790 790 740 C740 690 700 655 665 650 L320 650
+         C285 655 245 690 195 740 C145 790 125 815 80 805 C25 790 -5 720 5 640
+         C20 520 80 330 125 262 Z"/>
+    <path id="trigL" d="M203 160 C205 110 212 60 232 30 C245 12 262 6 290 4 C308 3 318 8 318 24 L318 145 Z"/>
+    <path id="trigR" d="M782 160 C780 110 773 60 753 30 C740 12 723 6 695 4 C677 3 667 8 667 24 L667 145 Z"/>
+    <clipPath id="clipLT"><use href="#trigL"/></clipPath>
+    <clipPath id="clipRT"><use href="#trigR"/></clipPath>
+
+    <!-- one notched cherry petal, 20 x 20 -->
+    <path id="petalShape" d="M10 0 C15 3 19 9 12.5 19 L10 15.5 L7.5 19 C1 9 5 3 10 0Z"/>
+    <!-- five-petal blossom centered on 0,0 -->
+    <g id="blossom">
+      <path id="bp" d="M0 0 C-10 -7 -11 -20 -5.5 -25 L0 -20 L5.5 -25 C11 -20 10 -7 0 0Z"/>
+      <use href="#bp" transform="rotate(72)"/><use href="#bp" transform="rotate(144)"/>
+      <use href="#bp" transform="rotate(216)"/><use href="#bp" transform="rotate(288)"/>
+      <circle r="3.2" style="fill:var(--blossom-center);stroke:none"/>
+    </g>
+  </defs>
+
+  <g id="pad">
+    <use id="backGlow" href="#bodyShape" fill="var(--rim)" opacity=".28" filter="url(#soft)" transform="translate(0 12)"/>
+
+    <!-- triggers (fill pink from the bottom as you pull) -->
+    <use href="#trigL" class="trig"/>
+    <g clip-path="url(#clipLT)"><rect class="trigdark" x="200" y="0" width="68" height="165"/><rect class="trigfill" id="fillLT" x="200" y="0" width="125" height="165"/></g>
+    <use href="#trigL" class="trigring"/>
+    <use href="#trigR" class="trig"/>
+    <g clip-path="url(#clipRT)"><rect class="trigdark" x="717" y="0" width="70" height="165"/><rect class="trigfill" id="fillRT" x="660" y="0" width="125" height="165"/></g>
+    <use href="#trigR" class="trigring"/>
+    <use href="#blossom" class="bl" transform="translate(258 78) scale(.62) rotate(12)" style="pointer-events:none"/>
+    <use href="#blossom" class="bl" transform="translate(727 78) scale(.62) rotate(-12)" style="pointer-events:none"/>
+
+    <!-- body -->
+    <use href="#bodyShape" fill="url(#bodyGrad)"/>
+    <use href="#bodyShape" fill="url(#sheen)"/>
+
+    <!-- painted blossom branches, swaying gently -->
+    <g id="branches" clip-path="url(#clipBody)">
+      <g class="sway" style="transform-origin:120px 770px">
+        <path class="branch" stroke-width="8" d="M120 770 C50 700 30 600 55 500 C75 420 110 350 160 290"/>
+        <path class="branch" stroke-width="5" d="M52 646 C90 636 112 612 122 580"/>
+        <path class="branch" stroke-width="5" d="M55 500 C95 490 118 468 128 436"/>
+        <path class="branch" stroke-width="4" d="M96 389 C130 384 152 364 160 338"/>
+        <use href="#blossom" class="bl" transform="translate(77 712) scale(1.0) rotate(10)"/>
+        <use href="#blossom" class="bl" transform="translate(52 646) scale(1.2) rotate(-20)"/>
+        <use href="#blossom" class="bl" transform="translate(45 575) scale(0.9) rotate(35)"/>
+        <use href="#blossom" class="bl" transform="translate(55 500) scale(1.1) rotate(5)"/>
+        <use href="#blossom" class="bl" transform="translate(73 442) scale(0.8) rotate(-30)"/>
+        <use href="#blossom" class="bl" transform="translate(96 389) scale(1.0) rotate(18)"/>
+        <use href="#blossom" class="bl" transform="translate(160 292) scale(0.8) rotate(-8)"/>
+        <use href="#blossom" class="bl" transform="translate(122 578) scale(0.8) rotate(22)"/>
+        <use href="#blossom" class="bl" transform="translate(128 434) scale(0.7) rotate(40)"/>
+        <use href="#blossom" class="bl" transform="translate(162 336) scale(0.6) rotate(-15)"/>
+        <circle cx="60" cy="690" r="4" fill="var(--petal)"/><circle cx="40" cy="610" r="4" fill="var(--petal)"/><circle cx="70" cy="470" r="4" fill="var(--petal)"/><circle cx="120" cy="365" r="4" fill="var(--petal)"/>
+      </g>
+      <g class="sway r" style="transform-origin:865px 770px">
+        <path class="branch" stroke-width="8" d="M865 770 C935 700 955 600 930 500 C910 420 875 350 825 290"/>
+        <path class="branch" stroke-width="5" d="M933 646 C895 636 873 612 863 580"/>
+        <path class="branch" stroke-width="5" d="M930 500 C890 490 867 468 857 436"/>
+        <path class="branch" stroke-width="4" d="M889 389 C855 384 833 364 825 338"/>
+        <use href="#blossom" class="bl" transform="translate(908 712) scale(1.0) rotate(-10)"/>
+        <use href="#blossom" class="bl" transform="translate(933 646) scale(1.2) rotate(20)"/>
+        <use href="#blossom" class="bl" transform="translate(940 575) scale(0.9) rotate(-35)"/>
+        <use href="#blossom" class="bl" transform="translate(930 500) scale(1.1) rotate(-5)"/>
+        <use href="#blossom" class="bl" transform="translate(912 442) scale(0.8) rotate(30)"/>
+        <use href="#blossom" class="bl" transform="translate(889 389) scale(1.0) rotate(-18)"/>
+        <use href="#blossom" class="bl" transform="translate(825 292) scale(0.8) rotate(8)"/>
+        <use href="#blossom" class="bl" transform="translate(863 578) scale(0.8) rotate(-22)"/>
+        <use href="#blossom" class="bl" transform="translate(857 434) scale(0.7) rotate(-40)"/>
+        <use href="#blossom" class="bl" transform="translate(823 336) scale(0.6) rotate(15)"/>
+        <circle cx="925" cy="690" r="4" fill="var(--petal)"/><circle cx="945" cy="610" r="4" fill="var(--petal)"/><circle cx="915" cy="470" r="4" fill="var(--petal)"/><circle cx="865" cy="365" r="4" fill="var(--petal)"/>
+      </g>
+      <g class="sway b" style="transform-origin:492px 650px">
+        <path class="branch" stroke-width="6" d="M322 636 C400 648 585 648 663 636"/>
+        <path class="branch" stroke-width="4" d="M420 644 C430 626 446 618 462 616"/>
+        <path class="branch" stroke-width="4" d="M565 644 C555 626 539 618 523 616"/>
+        <use href="#blossom" class="bl" transform="translate(334 632) scale(.85) rotate(8)"/>
+        <use href="#blossom" class="bl" transform="translate(400 646) scale(.7) rotate(-25)"/>
+        <use href="#blossom" class="bl" transform="translate(464 616) scale(.65) rotate(30)"/>
+        <use href="#blossom" class="bl" transform="translate(492 640) scale(1.05) rotate(0)"/>
+        <use href="#blossom" class="bl" transform="translate(521 616) scale(.65) rotate(-30)"/>
+        <use href="#blossom" class="bl" transform="translate(585 646) scale(.7) rotate(25)"/>
+        <use href="#blossom" class="bl" transform="translate(651 632) scale(.85) rotate(-8)"/>
+        <circle cx="445" cy="650" r="3.5" fill="var(--petal)"/><circle cx="540" cy="650" r="3.5" fill="var(--petal)"/>
+      </g>
+      <use href="#blossom" class="bl" transform="translate(372 292) scale(.55) rotate(15)"/>
+      <use href="#blossom" class="bl" transform="translate(613 292) scale(.55) rotate(-15)"/>
+      <use href="#blossom" class="bl" transform="translate(300 470) scale(.5) rotate(40)"/>
+      <use href="#blossom" class="bl" transform="translate(690 590) scale(.5) rotate(-40)"/>
+      <circle class="twinkle" cx="250" cy="470" r="2" style="animation-delay:-.4s"/><circle class="twinkle" cx="740" cy="300" r="2" style="animation-delay:-2.6s"/>
+      <circle class="twinkle" cx="215" cy="260" r="2.2" style="animation-delay:-1.1s"/><circle class="twinkle" cx="770" cy="250" r="2.2" style="animation-delay:-3.3s"/>
+      <circle class="twinkle" cx="400" cy="590" r="2" style="animation-delay:-1.7s"/><circle class="twinkle" cx="585" cy="590" r="2" style="animation-delay:-2.4s"/>
+      <circle class="twinkle" cx="130" cy="700" r="2.2" style="animation-delay:-.9s"/><circle class="twinkle" cx="855" cy="700" r="2.2" style="animation-delay:-3.6s"/>
+      <circle class="twinkle" cx="300" cy="640" r="2.4"/><circle class="twinkle" cx="690" cy="640" r="2.4" style="animation-delay:-1.4s"/>
+      <circle class="twinkle" cx="170" cy="600" r="2.2" style="animation-delay:-2.2s"/><circle class="twinkle" cx="820" cy="610" r="2.2" style="animation-delay:-.7s"/>
+      <circle class="twinkle" cx="492" cy="455" r="2" style="animation-delay:-2.9s"/><circle class="twinkle" cx="560" cy="250" r="2" style="animation-delay:-3.1s"/>
+      <circle class="twinkle" cx="430" cy="252" r="2" style="animation-delay:-1.9s"/><circle class="twinkle" cx="500" cy="600" r="2.2" style="animation-delay:-.2s"/>
+    </g>
+    <!-- thin pink rim light along the body edge -->
+    <use id="rimLight" href="#bodyShape" fill="none" stroke="url(#rimGrad)" stroke-width="4.5" stroke-linejoin="round" opacity="1"/>
+
+    <!-- petals resting on the shoulders -->
+    <g style="pointer-events:none">
+      <use href="#petalShape" class="petal" transform="translate(218 214) rotate(-35) scale(1.3)"/>
+      <use href="#petalShape" class="petal" transform="translate(262 190) rotate(20) scale(1.1)"/>
+      <use href="#petalShape" class="petal" transform="translate(300 176) rotate(-70) scale(1)"/>
+      <use href="#petalShape" class="petal" transform="translate(745 206) rotate(40) scale(1.3)"/>
+      <use href="#petalShape" class="petal" transform="translate(705 186) rotate(-15) scale(1.1)"/>
+      <use href="#petalShape" class="petal" transform="translate(660 176) rotate(65) scale(1)"/>
+      <use href="#petalShape" class="petal" transform="translate(300 640) rotate(100) scale(1.1)"/>
+      <use href="#petalShape" class="petal" transform="translate(690 650) rotate(-110) scale(1.1)"/>
+    </g>
+
+    <!-- bumpers -->
+    <path class="flat" data-btn="4" d="M150 250 C158 224 192 206 240 190 C285 176 312 168 332 172 C350 176 356 190 364 202 L346 238 C332 228 318 212 300 207 C240 198 190 222 160 258 Z"/>
+    <path class="flat" data-btn="5" d="M835 250 C827 224 793 206 745 190 C700 176 673 168 653 172 C635 176 629 190 621 202 L639 238 C653 228 667 212 685 207 C745 198 795 222 825 258 Z"/>
+
+    <!-- guide panel -->
+    <path d="M362 200 L623 200 L575 312 L410 312 Z" style="fill:var(--panel);stroke:var(--edge)" stroke-width="2" stroke-linejoin="round"/>
+    <circle class="halo" data-btn="16" cx="492" cy="250" r="44"/>
+    <use id="guideBloom" href="#blossom" transform="translate(492 250) scale(1.25)" style="fill:var(--guide-fill);stroke:var(--pressed);stroke-width:1.2;pointer-events:none"/>
+
+    <!-- left stick -->
+    <circle class="well" cx="248" cy="368" r="88"/><circle class="well2" cx="248" cy="368" r="72"/>
+    <g class="thumb" id="thumbL" data-btn="10">
+      <circle class="metal" cx="248" cy="368" r="55"/><circle class="knurl" cx="248" cy="368" r="50"/><circle class="dish" cx="248" cy="368" r="39"/>
+    </g>
+    <!-- right stick -->
+    <circle class="well" cx="620" cy="505" r="88"/><circle class="well2" cx="620" cy="505" r="72"/>
+    <g class="thumb" id="thumbR" data-btn="11">
+      <circle class="metal" cx="620" cy="505" r="55"/><circle class="knurl" cx="620" cy="505" r="50"/><circle class="dish" cx="620" cy="505" r="39"/>
+    </g>
+
+    <!-- d-pad on its plate -->
+    <circle class="well" cx="367" cy="522" r="78"/>
+    <rect class="flat" data-btn="12" x="346" y="452" width="42" height="60" rx="12"/>
+    <rect class="flat" data-btn="13" x="346" y="532" width="42" height="60" rx="12"/>
+    <rect class="flat" data-btn="14" x="297" y="501" width="60" height="42" rx="12"/>
+    <rect class="flat" data-btn="15" x="377" y="501" width="60" height="42" rx="12"/>
+    <rect x="352" y="506" width="30" height="32" fill="var(--panel)" style="pointer-events:none"/>
+
+    <!-- view, menu, and the four indicator squares -->
+    <circle class="btn" data-btn="8" cx="424" cy="365" r="24"/>
+    <rect x="414" y="358" width="13" height="10" rx="2" class="icon" style="stroke-width:2.2"/><rect x="421" y="363" width="13" height="10" rx="2" class="icon" style="stroke-width:2.2"/>
+    <circle class="btn" data-btn="9" cx="564" cy="365" r="24"/>
+    <path class="icon" d="M553 358 H575 M553 365 H575 M553 372 H575"/>
+    <rect class="sq lit" x="476" y="346" width="13" height="13"/><rect class="sq" x="500" y="346" width="13" height="13"/>
+    <rect class="sq" x="476" y="370" width="13" height="13"/><rect class="sq" x="500" y="370" width="13" height="13"/>
+
+    <!-- face buttons -->
+    <circle class="btn" data-btn="3" cx="741" cy="296" r="33"/><text class="label" x="741" y="316" data-for="3" style="fill:var(--letter-y)">Y</text>
+    <circle class="btn" data-btn="2" cx="676" cy="361" r="33"/><text class="label" x="676" y="381" data-for="2" style="fill:var(--letter-x)">X</text>
+    <circle class="btn" data-btn="1" cx="806" cy="361" r="33"/><text class="label" x="806" y="381" data-for="1" style="fill:var(--letter-b)">B</text>
+    <circle class="btn" data-btn="0" cx="741" cy="427" r="33"/><text class="label" x="741" y="447" data-for="0" style="fill:var(--letter-a)">A</text>
+  </g>
+
+  <g id="petals"></g>
+</svg>
+
+<script src="controller-config.js"></script>
+<script>
+(function () {
+  var C = window.CONTROLLER || {};
+  // Color presets. Pick one with ?theme=stream on the end of the address, or theme: "sakura" or "night" in controller-config.js,
+  // then override any single color under colors: { ... }.
+  var PRESETS = {
+    sakura: {
+      bodyTop: "#ffd3e2", bodyBottom: "#ff9cc0", sheen: ".35",
+      panel: "#f27fa8", trigger: "#f58fb2", trigDark: "#da6b94", trigRing: "#c4527b",
+      button: "#fff3f8", edge: "#d9809f", well: "#e2799f", well2: "#c95582",
+      metal: "#fbd3e1", knurl: "#ffffff", dish: "#fff0f6", sq: "#e58aa9", icon: "#8a2b52",
+      rim: "#ff4f8f", rimLight: "#ffffff", pressed: "#c2185b", pressedLight: "#ff6fa8", glow: "#ff2d87",
+      petal: "#fff2f7", blossom: "#ffffff", blossomCenter: "#e0457b", branch: "#8e4a5f", twinkle: "#ffffff",
+      letterA: "#2e9e3f", letterB: "#c1272d", letterX: "#0b6bbf", letterY: "#e6b800",
+      labelOn: "#3a0b22", guideFill: "#ffd9e6"
+    },
+    // Blue, matched to the stream overlays: cyan #22e0ff and teal #139cc0, with dark blue for pressed buttons.
+    stream: {
+      bodyTop: "#c9f6ff", bodyBottom: "#22e0ff", sheen: ".35",
+      panel: "#139cc0", trigger: "#3cc8ea", trigDark: "#139cc0", trigRing: "#0b6f8c",
+      button: "#ffffff", edge: "#0b6f8c", well: "#2aa9cc", well2: "#139cc0",
+      metal: "#d9f8ff", knurl: "#ffffff", dish: "#f2fdff", sq: "#6fd4ee", icon: "#05303f",
+      rim: "#22e0ff", rimLight: "#ffffff", pressed: "#0a3fa8", pressedLight: "#3f8cff", glow: "#2f7dff",
+      petal: "#eafcff", blossom: "#ffffff", blossomCenter: "#139cc0", branch: "#0b5f7a", twinkle: "#ffffff",
+      letterA: "#2e9e3f", letterB: "#c1272d", letterX: "#0b6bbf", letterY: "#e6b800",
+      labelOn: "#ffffff", guideFill: "#d6f7ff"
+    },
+    night: {
+      bodyTop: "#0a0a0a", bodyBottom: "#050505", sheen: "0",
+      panel: "#181818", trigger: "#202020", trigDark: "#161616", trigRing: "#2c2c2c",
+      button: "#111111", edge: "#262626", well: "#0b0b0b", well2: "#030303",
+      metal: "#3a3a3a", knurl: "#5a5a5a", dish: "#1b1b1b", sq: "#1d1d1d", icon: "#8a8a8a",
+      rim: "#ff9fc3", rimLight: "#ff9fc3", pressed: "#ff3d85", pressedLight: "#ffa3c6", glow: "#ff7fb0",
+      petal: "#ffc2d6", blossom: "#ffc2d6", blossomCenter: "#ff6f9f", branch: "#7a4a50", twinkle: "#ffffff",
+      letterA: "#3ab54a", letterB: "#c1272d", letterX: "#0071bc", letterY: "#f2e030",
+      labelOn: "#3a0b22", guideFill: "#ffd9e6"
+    }
+  };
+  var root = document.documentElement.style, col = {}, urlTheme = (location.search.match(/[?&]theme=(\w+)/) || [])[1], base = PRESETS[urlTheme] || PRESETS[C.theme] || PRESETS.sakura, over = C.colors || {};
+  Object.keys(base).forEach(function (k) { col[k] = over[k] || base[k]; });
+  Object.keys(col).forEach(function (k) {
+    var v = col[k];
+    if (/^letter/.test(k) && C.classicLetters === false) v = "#ffffff";
+    root.setProperty("--" + k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }), v);
+  });
+  if (C.branches === false) document.getElementById("branches").style.display = "none";
+  if (C.rimLight === false) document.getElementById("rimLight").style.display = "none";
+  if (C.backGlow === false) document.getElementById("backGlow").style.display = "none";
+
+  var demo = /[?&]demo=1/.test(location.search);
+  var deadzone = C.deadzone == null ? 0.08 : C.deadzone;
+  var density = C.petalDensity == null ? 1 : C.petalDensity;
+  var NS = "http://www.w3.org/2000/svg";
+  var pad = document.getElementById("pad");
+  var petalLayer = document.getElementById("petals");
+  var btnEls = {}, labelEls = {};
+  document.querySelectorAll("[data-btn]").forEach(function (el) { btnEls[el.dataset.btn] = el; });
+  document.querySelectorAll("[data-for]").forEach(function (el) { labelEls[el.dataset.for] = el; });
+  var prev = {}, lastIdle = 0, lastShed = 0, live = 0;
+
+  // ---------- input ----------
+  function readPad() {
+    if (demo) return demoState(performance.now() / 1000);
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var p = null;
+    if (C.padIndex != null) p = pads[C.padIndex];
+    else for (var i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { p = pads[i]; break; } }
+    return p && p.connected ? p : null;
+  }
+  function demoState(t) {
+    var b = [];
+    for (var i = 0; i < 17; i++) b.push({ pressed: false, value: 0 });
+    var step = Math.floor(t * 1.6) % 17, phase = (t * 1.6) % 1;
+    if (phase < 0.6 && step !== 6 && step !== 7) b[step] = { pressed: true, value: 1 };
+    b[6] = { pressed: false, value: Math.max(0, Math.sin(t * 1.3)) };
+    b[7] = { pressed: false, value: Math.max(0, Math.sin(t * 1.3 + 2)) };
+    return { connected: true, buttons: b, axes: [Math.cos(t * 1.7) * .9, Math.sin(t * 1.7) * .9, Math.cos(t * 1.1) * .8, Math.sin(t * 2.2) * .8] };
+  }
+
+  // ---------- drawing ----------
+  function stick(el, x, y) {
+    var len = Math.sqrt(x * x + y * y);
+    if (len < deadzone) { x = 0; y = 0; } else if (len > 1) { x /= len; y /= len; }
+    el.setAttribute("transform", "translate(" + (x * 26).toFixed(1) + " " + (y * 26).toFixed(1) + ")");
+  }
+  function trigger(id, v) {
+    document.getElementById(id).setAttribute("transform", "translate(0 165) scale(1 " + v.toFixed(3) + ") translate(0 -165)");
+  }
+
+  function frame() {
+    var p = readPad(), connected = !!p;
+    if (C.hideWhenDisconnected) pad.style.opacity = connected ? 1 : 0;
+    else pad.style.opacity = connected || C.dimWhenDisconnected === false ? 1 : 0.35;
+
+    var buttons = connected ? p.buttons : [], axes = connected ? p.axes : [0, 0, 0, 0];
+    for (var i = 0; i < 17; i++) {
+      var b = buttons[i], down = !!(b && (b.pressed || (i !== 6 && i !== 7 && b.value > 0.5)));
+      var el = btnEls[i];
+      if (el) el.classList.toggle("on", down);
+      if (labelEls[i]) labelEls[i].classList.toggle("on", down);
+      if (down && !prev[i]) press(el);
+      prev[i] = down;
+    }
+    var lt = buttons[6] ? buttons[6].value : 0, rt = buttons[7] ? buttons[7].value : 0;
+    trigger("fillLT", lt); trigger("fillRT", rt);
+    if (lt > 0.6 && !prev.lt) pressAt(260, 90);
+    if (rt > 0.6 && !prev.rt) pressAt(725, 90);
+    prev.lt = lt > 0.6; prev.rt = rt > 0.6;
+
+    stick(document.getElementById("thumbL"), axes[0] || 0, axes[1] || 0);
+    stick(document.getElementById("thumbR"), axes[2] || 0, axes[3] || 0);
+
+    if (C.idlePetals !== false && density > 0) {
+      var now = performance.now();
+      if (now - lastIdle > 1100 / density) { lastIdle = now; drift(); }
+      if (C.branches !== false && now - lastShed > 1700 / density) { lastShed = now; shed(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- petals and blooms ----------
+  function node(href, cls) {
+    var u = document.createElementNS(NS, "use");
+    u.setAttribute("href", href); u.setAttribute("class", cls);
+    petalLayer.appendChild(u); live++;
+    return u;
+  }
+  function finish(u) { return function () { u.remove(); live--; }; }
+
+  function press(el) {
+    if (!el) return;
+    var bb = el.getBBox();
+    pressAt(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  }
+  function pressAt(x, y) {
+    if (C.bloom !== false && live < 80) {
+      var b = node("#blossom", "bloom");
+      b.animate([
+        { transform: "translate(" + x + "px," + y + "px) scale(.3) rotate(0deg)", opacity: .95 },
+        { transform: "translate(" + x + "px," + y + "px) scale(2.4) rotate(50deg)", opacity: 0 }
+      ], { duration: 750, easing: "ease-out" }).onfinish = finish(b);
+    }
+    if (C.petals === false) return;
+    for (var i = 0; i < 5 && live < 80; i++) {
+      var s = 1 + Math.random() * .8, a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 65;
+      var u = node("#petalShape", "petal"), ox = x - 10 * s, oy = y - 10 * s;
+      var dx = Math.cos(a) * d, dy = Math.sin(a) * d - 20, fall = 120 + Math.random() * 100, rot = (Math.random() - .5) * 600;
+      u.animate([
+        { transform: "translate(" + ox + "px," + oy + "px) scale(" + s + ") rotate(0deg)", opacity: 1 },
+        { transform: "translate(" + (ox + dx) + "px," + (oy + dy) + "px) scale(" + s + ") rotate(" + rot / 2 + "deg)", opacity: 1, offset: .35 },
+        { transform: "translate(" + (ox + dx * 1.3) + "px," + (oy + fall) + "px) scale(" + s + ") rotate(" + rot + "deg)", opacity: 0 }
+      ], { duration: 1500 + Math.random() * 700, easing: "ease-out" }).onfinish = finish(u);
+    }
+  }
+  var SHED = [[334,632],[400,646],[492,640],[585,646],[651,632],[77,712],[52,646],[45,575],[55,500],[73,442],[96,389],[160,292],[122,578],[128,434]];
+  function shed() {
+    if (C.petals === false || live > 90) return;
+    var pt = SHED[Math.floor(Math.random() * SHED.length)], x = pt[0] > 300 ? pt[0] : (Math.random() > .5 ? pt[0] : 985 - pt[0]), y = pt[1];
+    var s = .9 + Math.random() * .5, u = node("#petalShape", "petal"), dir = x < 492 ? -1 : 1;
+    if (y > 600 && x > 300 && x < 690) dir = Math.random() > .5 ? 1 : -1;
+    var rot = (Math.random() - .5) * 500;
+    u.style.opacity = 0;
+    u.animate([
+      { transform: "translate(" + x + "px," + y + "px) scale(" + s + ") rotate(0deg)", opacity: 0 },
+      { transform: "translate(" + (x + dir * 18) + "px," + (y + 40) + "px) scale(" + s + ") rotate(" + rot * .3 + "deg)", opacity: .95, offset: .15 },
+      { transform: "translate(" + (x - dir * 30) + "px," + (y + 150) + "px) scale(" + s + ") rotate(" + rot * .7 + "deg)", opacity: .8, offset: .6 },
+      { transform: "translate(" + (x + dir * 20) + "px," + (y + 260) + "px) scale(" + s + ") rotate(" + rot + "deg)", opacity: 0 }
+    ], { duration: 4200 + Math.random() * 1500, easing: "ease-in-out" }).onfinish = finish(u);
+  }
+  function drift() {
+    if (C.petals === false || live > 90) return;
+    var s = 1 + Math.random() * .8, x = 60 + Math.random() * 865, sway = 45 + Math.random() * 70;
+    var rot = (Math.random() > .5 ? 1 : -1) * (240 + Math.random() * 360), u = node("#petalShape", "petal");
+    u.style.opacity = 0;
+    u.animate([
+      { transform: "translate(" + x + "px,-30px) scale(" + s + ") rotate(0deg)", opacity: 0 },
+      { transform: "translate(" + (x + sway) + "px,130px) scale(" + s + ") rotate(" + rot * .2 + "deg)", opacity: .9, offset: .12 },
+      { transform: "translate(" + (x - sway) + "px,420px) scale(" + s + ") rotate(" + rot * .55 + "deg)", opacity: .9, offset: .5 },
+      { transform: "translate(" + (x + sway * .6) + "px,660px) scale(" + s + ") rotate(" + rot * .8 + "deg)", opacity: .85, offset: .8 },
+      { transform: "translate(" + (x - sway * .3) + "px,860px) scale(" + s + ") rotate(" + rot + "deg)", opacity: 0 }
+    ], { duration: 8000 + Math.random() * 3500, easing: "linear" }).onfinish = finish(u);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
